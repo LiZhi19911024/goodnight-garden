@@ -630,6 +630,11 @@ export default function GardenScreen() {
               <stop offset="55%" stopColor="#F7EBC8" />
               <stop offset="100%" stopColor="#D9C38E" />
             </radialGradient>
+            <radialGradient id="moonShine" cx="0.33" cy="0.28" r="0.62">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.42" />
+              <stop offset="55%" stopColor="#FFFFFF" stopOpacity="0.12" />
+              <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+            </radialGradient>
             <radialGradient id="warmGlow">
               <stop offset="0%" stopColor="#FFD98A" stopOpacity="0.6" />
               <stop offset="100%" stopColor="#FFD98A" stopOpacity="0" />
@@ -800,13 +805,7 @@ export default function GardenScreen() {
           <g data-kind="moon" onClick={() => setLightsOn((v) => !v)} className="garden-hit">
             <circle cx="330" cy="104" r="110" fill="url(#moonGlow)" opacity={lightsOn ? 1 : 0.22} style={{ transition: 'opacity 0.9s ease' }} />
             <circle cx="330" cy="104" r="28" fill="url(#moonSphere)" opacity={lightsOn ? 1 : 0.45} style={{ transition: 'opacity 0.9s ease' }} />
-            <g opacity={lightsOn ? 1 : 0.4} style={{ transition: 'opacity 0.9s ease' }}>
-              <circle cx="321" cy="97" r="6.4" fill="rgba(200,175,120,0.35)" />
-              <circle cx="339" cy="113" r="4.4" fill="rgba(200,175,120,0.28)" />
-              <circle cx="341" cy="93" r="2.8" fill="rgba(200,175,120,0.22)" />
-              <circle cx="324" cy="116" r="3.2" fill="rgba(200,175,120,0.2)" />
-              <circle cx="326" cy="96" r="10" fill="rgba(255,255,255,0.28)" />
-            </g>
+            <circle cx="330" cy="104" r="28" fill="url(#moonShine)" opacity={lightsOn ? 1 : 0.3} style={{ transition: 'opacity 0.9s ease' }} />
           </g>
 
           {/* 星星 */}
