@@ -517,8 +517,8 @@ export default function GardenScreen() {
   const moveAnimal = (id: string) => {
     setAnimalPos((p) => {
       const cur = p[id] ?? 0;
-      let next = cur + 18;
-      if (next > 26) next = -18;
+      let next = cur + 10;
+      if (next > 14) next = -10;
       return { ...p, [id]: next };
     });
     bump(id);
@@ -977,7 +977,7 @@ export default function GardenScreen() {
               onClick={() => moveAnimal(a.id)}
               style={{
                 transform: `translateX(${animalPos[a.id] ?? 0}px)`,
-                transition: 'transform 0.5s cubic-bezier(.34,1.15,.64,1)',
+                transition: 'transform 0.4s cubic-bezier(.34,1.15,.64,1)',
               }}
             >
               <g key={pulse[a.id] ?? 0} className={pulse[a.id] ? 'animal-hop' : ''}>
