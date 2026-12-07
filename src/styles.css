@@ -327,9 +327,17 @@ h1 { margin: 0; }
 
 /* ---------------- garden ---------------- */
 .garden { position: relative; height: 100%; background: var(--night); overflow: hidden; }
-.garden-svg { width: 100%; height: 100%; display: block; }
+.garden-scroll {
+  position: absolute; inset: 0;
+  overflow-x: auto; overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.garden-scroll::-webkit-scrollbar { display: none; }
+.garden-svg { height: 100%; width: auto; max-width: none; display: block; }
 .garden-hit { cursor: pointer; }
-.garden-head { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 20px; right: 20px; pointer-events: none; }
+.garden-head { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 20px; right: 20px; pointer-events: none; z-index: 5; }
 .garden-title { font-size: 25px; color: #FFF3D9; font-weight: 600; letter-spacing: 0.03em; }
 .garden-caption { font-size: 11px; letter-spacing: 0.16em; color: rgba(255, 240, 214, 0.5); margin-top: 5px; }
 .garden-hint {
@@ -601,4 +609,27 @@ h1 { margin: 0; }
 .garden-counts {
   font-size: 10px; color: rgba(255, 240, 214, 0.42);
   margin-top: 3px; letter-spacing: 0.1em;
+}
+
+/* ---------------- garden motion ---------------- */
+@keyframes petalFall {
+  0% { transform: translate(0, -20px) rotate(0deg); opacity: 0; }
+  6% { opacity: 0.8; }
+  100% { transform: translate(-70px, 700px) rotate(320deg); opacity: 0; }
+}
+@keyframes shooting {
+  0%, 86% { opacity: 0; transform: translate(0, 0); }
+  88% { opacity: 0.95; }
+  94% { opacity: 0.95; }
+  96% { opacity: 0; transform: translate(-230px, 150px); }
+  100% { opacity: 0; transform: translate(-230px, 150px); }
+}
+@keyframes hop {
+  0%, 68%, 100% { transform: translateY(0); }
+  76% { transform: translateY(-5px); }
+  84% { transform: translateY(0); }
+}
+@keyframes swing {
+  0%, 100% { transform: rotate(-3.5deg); }
+  50% { transform: rotate(3.5deg); }
 }
