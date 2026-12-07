@@ -512,7 +512,17 @@ export default function GardenScreen() {
   const [picked, setPicked] = useState<Entry | 'owl' | null>(null);
   const [lightsOn, setLightsOn] = useState(true);
   const [pulse, setPulse] = useState<Record<string, number>>({});
+  const [animalPos, setAnimalPos] = useState<Record<string, number>>({});
   const bump = (k: string) => setPulse((p) => ({ ...p, [k]: (p[k] ?? 0) + 1 }));
+  const moveAnimal = (id: string) => {
+    setAnimalPos((p) => {
+      const cur = p[id] ?? 0;
+      let next = cur + 18;
+      if (next > 26) next = -18;
+      return { ...p, [id]: next };
+    });
+    bump(id);
+  };
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const stories = useLiveQuery(
@@ -960,7 +970,16 @@ export default function GardenScreen() {
             { id: 'bird0', node: <Bird x={470} y={470} s={1} delay={0.4} /> },
             { id: 'bird1', node: <Bird x={760} y={440} s={0.8} delay={2.2} /> },
           ].map((a) => (
-            <g key={a.id} data-kind="animal" className="garden-hit" onClick={() => bump(a.id)}>
+            <g
+              key={a.id}
+              data-kind="animal"
+              className="garden-hit"
+              onClick={() => moveAnimal(a.id)}
+              style={{
+                transform: `translateX(${animalPos[a.id] ?? 0}px)`,
+                transition: 'transform 0.5s cubic-bezier(.34,1.15,.64,1)',
+              }}
+            >
               <g key={pulse[a.id] ?? 0} className={pulse[a.id] ? 'animal-hop' : ''}>
                 {a.node}
               </g>
