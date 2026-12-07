@@ -621,7 +621,7 @@ export default function GardenScreen() {
               <stop offset="45%" stopColor="#FFE9C0" stopOpacity="0.18" />
               <stop offset="100%" stopColor="#FFE9C0" stopOpacity="0" />
             </radialGradient>
-            <linearGradient id="streakG" x1="0" y1="0" x2="1" y2="1">
+            <linearGradient id="streakG" x1="1" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#FFF8E0" stopOpacity="0" />
               <stop offset="100%" stopColor="#FFF8E0" stopOpacity="0.85" />
             </linearGradient>
@@ -819,12 +819,12 @@ export default function GardenScreen() {
 
           {/* 流星 */}
           <g style={{ animation: 'shooting 11s linear 2s infinite' }}>
-            <line x1="900" y1="70" x2="946" y2="94" stroke="url(#streakG)" strokeWidth="1.6" strokeLinecap="round" />
-            <circle cx="946" cy="94" r="1.7" fill="#FFF8E0" />
+            <line x1="900" y1="70" x2="854" y2="94" stroke="url(#streakG)" strokeWidth="1.6" strokeLinecap="round" />
+            <circle cx="854" cy="94" r="1.7" fill="#FFF8E0" />
           </g>
           <g style={{ animation: 'shooting 14s linear 7s infinite' }}>
-            <line x1="620" y1="40" x2="658" y2="62" stroke="url(#streakG)" strokeWidth="1.2" strokeLinecap="round" />
-            <circle cx="658" cy="62" r="1.3" fill="#FFF8E0" />
+            <line x1="620" y1="40" x2="578" y2="62" stroke="url(#streakG)" strokeWidth="1.2" strokeLinecap="round" />
+            <circle cx="578" cy="62" r="1.3" fill="#FFF8E0" />
           </g>
 
           {/* 古诗星 */}
