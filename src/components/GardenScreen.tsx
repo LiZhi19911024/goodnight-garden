@@ -21,11 +21,25 @@ const STARS: [number, number][] = [
 
 const SEED = [7, 11, 23, 31, 41, 53];
 
+const MILESTONES = [
+  { at: 20, text: '蝴蝶会飞进花园' },
+  { at: 40, text: '会再来几只蝴蝶' },
+  { at: 60, text: '萤火虫会多起来' },
+  { at: 80, text: '山坡上会多一棵小树' },
+  { at: 100, text: '大树会变成金色' },
+  { at: 160, text: '山腰再添一棵树' },
+];
+
+const BUTTERFLY_POS: [number, number][] = [
+  [540, 600], [820, 620], [260, 586], [400, 560],
+  [700, 580], [960, 600], [150, 570], [1030, 620],
+];
+
 const FLOWER_SLOTS: [number, number][] = (() => {
   const out: [number, number][] = [];
   for (let r = 0; r < 3; r++) {
     for (let i = 0; i < 20; i++) {
-      const x = 72 + i * 55 + r * 9;
+      const x = 100 + i * 54 + r * 9;
       const y = 600 + r * 31;
       if (Math.hypot(x - 720, y - 600) < 92) continue;
       if (Math.hypot(x - 1015, y - 548) < 76) continue;
@@ -530,15 +544,24 @@ export default function GardenScreen() {
   const leafPer = perSlotFor(writingCount, LEAF_SLOTS.length, 3);
 
   const meadowGlow = Math.min(0.3, 0.08 + Math.floor(storyCount / 40) * 0.035);
-  const hasButterflies = storyCount >= 20;
+  const butterflyCount = storyCount >= 20 ? Math.min(8, 3 + Math.floor(storyCount / 20)) : 0;
   const hasGroveTree = storyCount >= 80;
   const hasFarTree = storyCount >= 160;
   const hasAnimals = storyCount >= 10;
+  const latestStoryId = storyCount ? stories[storyCount - 1].id ?? null : null;
+  const nextMilestone = MILESTONES.find((m) => m.at > storyCount);
 
+  const focusRef = useRef(false);
   useEffect(() => {
+    if (focusRef.current || !stories.length || !scrollRef.current) return;
+    focusRef.current = true;
     const el = scrollRef.current;
-    if (el) el.scrollLeft = el.scrollWidth;
-  }, []);
+    const slot = Math.min(FLOWER_SLOTS.length - 1, Math.floor((stories.length - 1) / flowerPer));
+    const fx = FLOWER_SLOTS[slot][0];
+    const scale = el.clientHeight / H;
+    const target = fx * scale - el.clientWidth / 2;
+    el.scrollLeft = Math.max(0, Math.min(target, el.scrollWidth - el.clientWidth));
+  }, [stories.length, flowerPer]);
 
   return (
     <div className="garden">
@@ -905,9 +928,9 @@ export default function GardenScreen() {
           <Snail x={632} y={684} s={1.05} />
           <Bird x={470} y={470} s={1} delay={0.4} />
           <Bird x={760} y={440} s={0.8} delay={2.2} />
-          {hasButterflies && <Butterfly x={540} y={600} delay={0.6} />}
-          {hasButterflies && <Butterfly x={820} y={620} delay={2.4} />}
-          {hasButterflies && <Butterfly x={260} y={586} delay={4.1} />}
+          {BUTTERFLY_POS.slice(0, butterflyCount).map(([bx, by], i) => (
+            <Butterfly key={i} x={bx} y={by} delay={i * 1.3} />
+          ))}
 
           {/* 萤火虫 */}
           {[
@@ -959,9 +982,21 @@ export default function GardenScreen() {
                   const kind = (i * 3 + k * 2 + SEED[i % SEED.length]) % 6;
                   const color = ['#FF8FA8', '#FFF1A8', '#FF6B8A', '#FFC857', '#C79BFF', '#B5A6FF'][kind];
                   const sway = ((i * 7) % 9) - 4;
+                  const isNew = latestStoryId != null && entry.id === latestStoryId;
+                  const rare = !!entry.id && entry.id % 17 === 0;
+                  const cx = x + ox;
+                  const cy = y + oy + sway;
                   return (
-                    <g key={entry.id} data-kind="flower" onClick={() => setPicked(entry)} className="garden-hit">
-                      <Flower kind={kind} x={x + ox} y={y + oy + sway} color={color} s={recs.length === 1 ? 1.78 : 1.22} />
+                    <g
+                      key={entry.id}
+                      data-kind="flower"
+                      onClick={() => setPicked(entry)}
+                      className={`garden-hit ${isNew ? 'flower-new' : ''}`}
+                    >
+                      {isNew && <circle cx={cx} cy={cy - 34} r="28" fill="url(#warmGlow)" className="new-halo" />}
+                      <Flower kind={kind} x={cx} y={cy} color={color} s={recs.length === 1 ? 1.78 : 1.22} />
+                      {isNew && <Spark x={cx + 16} y={cy - 50} s={4.4} fill="#FFE7A8" dur={2.4} />}
+                      {rare && !isNew && <Spark x={cx - 13} y={cy - 42} s={3.2} fill="#FFD98A" dur={3.8} />}
                     </g>
                   );
                 })}
@@ -1021,6 +1056,13 @@ export default function GardenScreen() {
         {(storyCount > 0 || poemCount > 0 || writingCount > 0) && (
           <div className="garden-counts">
             花 {storyCount} · 星 {poemCount} · 叶 {writingCount}
+          </div>
+        )}
+        {storyCount > 0 && (
+          <div className="garden-next">
+            {nextMilestone
+              ? `再读 ${nextMilestone.at - storyCount} 本，${nextMilestone.text}`
+              : '花园已经开满了，试试背一首新诗'}
           </div>
         )}
       </div>

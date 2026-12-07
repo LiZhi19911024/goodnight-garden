@@ -633,3 +633,34 @@ h1 { margin: 0; }
   0%, 100% { transform: rotate(-3.5deg); }
   50% { transform: rotate(3.5deg); }
 }
+
+/* ---------------- 新花与里程碑 ---------------- */
+.garden-next {
+  font-size: 10px;
+  color: rgba(255, 224, 170, 0.62);
+  margin-top: 4px;
+  letter-spacing: 0.05em;
+}
+.flower-new {
+  animation: bloomIn 1.6s cubic-bezier(.2, .85, .3, 1) both;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+@keyframes bloomIn {
+  0% { transform: scale(0.18); opacity: 0; }
+  55% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.new-halo {
+  animation: newHalo 2.6s ease-out both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes newHalo {
+  0% { opacity: 0; transform: scale(0.2); }
+  35% { opacity: 0.9; }
+  100% { opacity: 0.42; transform: scale(1.2); }
+}
+
+.toast-action { cursor: pointer; display: inline-flex; align-items: center; gap: 10px; }
+.toast-link { color: #FFD98A; font-weight: 600; white-space: nowrap; }

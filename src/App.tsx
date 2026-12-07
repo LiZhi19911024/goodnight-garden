@@ -11,13 +11,13 @@ import type { SheetMode, Tab } from './ui-types';
 export default function App() {
   const [tab, setTab] = useState<Tab>('record');
   const [sheet, setSheet] = useState<SheetMode | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ msg: string; garden?: boolean } | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
-  const flash = useCallback((msg: string) => {
-    setToast(msg);
+  const flash = useCallback((msg: string, garden = false) => {
+    setToast({ msg, garden });
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setToast(null), 1800);
+    timer.current = window.setTimeout(() => setToast(null), garden ? 3600 : 1800);
   }, []);
 
   const changeTab = (next: Tab) => {
@@ -49,7 +49,20 @@ export default function App() {
         )}
         {sheet === 'settings' && <SettingsSheet onClose={() => setSheet(null)} flash={flash} />}
 
-        {toast && <div className="toast">{toast}</div>}
+        {toast && (
+          <div
+            className={`toast ${toast.garden ? 'toast-action' : ''}`}
+            onClick={() => {
+              if (toast.garden) {
+                changeTab('garden');
+                setToast(null);
+              }
+            }}
+          >
+            <span>{toast.msg}</span>
+            {toast.garden && <span className="toast-link">去看看 →</span>}
+          </div>
+        )}
       </div>
     </div>
   );

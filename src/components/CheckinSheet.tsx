@@ -15,7 +15,7 @@ export default function CheckinSheet({
 }: {
   mode: 'books' | 'poems' | 'writing';
   onClose: () => void;
-  flash: (msg: string) => void;
+  flash: (msg: string, garden?: boolean) => void;
 }) {
   if (mode === 'books') return <BooksSheet onClose={onClose} flash={flash} />;
   if (mode === 'poems') return <PoemsSheet onClose={onClose} flash={flash} />;
@@ -23,7 +23,7 @@ export default function CheckinSheet({
 }
 
 /* ------------------------------- books ------------------------------- */
-function BooksSheet({ onClose, flash }: { onClose: () => void; flash: (m: string) => void }) {
+function BooksSheet({ onClose, flash }: { onClose: () => void; flash: (m: string, garden?: boolean) => void }) {
   const books = useLiveQuery(() => db.books.toArray(), [], [] as Book[]);
   const storyEntries = useLiveQuery(
     () => db.entries.where('type').equals('story').toArray(),
@@ -93,7 +93,7 @@ function BooksSheet({ onClose, flash }: { onClose: () => void; flash: (m: string
         createdAt: now + i,
       }))
     );
-    flash(picked.length > 1 ? `记下了 · 今晚 ${picked.length} 本` : '记下了');
+    flash(picked.length > 1 ? `记下了 · 今晚 ${picked.length} 本` : '记下了', true);
     onClose();
   };
 
@@ -217,7 +217,7 @@ function BooksSheet({ onClose, flash }: { onClose: () => void; flash: (m: string
 }
 
 /* ------------------------------- poems ------------------------------- */
-function PoemsSheet({ onClose, flash }: { onClose: () => void; flash: (m: string) => void }) {
+function PoemsSheet({ onClose, flash }: { onClose: () => void; flash: (m: string, garden?: boolean) => void }) {
   const poems = useLiveQuery(() => db.poems.toArray(), [], [] as Poem[]);
   const poemEntries = useLiveQuery(() => db.entries.where('type').equals('poem').toArray(), [], []);
   const [picked, setPicked] = useState<number[]>([]);
@@ -265,7 +265,7 @@ function PoemsSheet({ onClose, flash }: { onClose: () => void; flash: (m: string
         createdAt: now + i,
       }))
     );
-    flash(picked.length > 1 ? `记下了 · 今晚 ${picked.length} 首` : '记下了');
+    flash(picked.length > 1 ? `记下了 · 今晚 ${picked.length} 首` : '记下了', true);
     onClose();
   };
 
@@ -319,7 +319,7 @@ function PoemsSheet({ onClose, flash }: { onClose: () => void; flash: (m: string
 }
 
 /* ------------------------------- writing ------------------------------- */
-function WritingSheet({ onClose, flash }: { onClose: () => void; flash: (m: string) => void }) {
+function WritingSheet({ onClose, flash }: { onClose: () => void; flash: (m: string, garden?: boolean) => void }) {
   const [chars, setChars] = useState<string[]>([]);
   const [photo, setPhoto] = useState<string | undefined>();
   const [draft, setDraft] = useState('');
@@ -359,7 +359,7 @@ function WritingSheet({ onClose, flash }: { onClose: () => void; flash: (m: stri
       photo,
       createdAt: Date.now(),
     });
-    flash('记下了');
+    flash('记下了', true);
     onClose();
   };
 
