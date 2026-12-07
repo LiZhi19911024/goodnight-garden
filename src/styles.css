@@ -597,3 +597,8 @@ h1 { margin: 0; }
   background: var(--rose-deep); color: #FFF6F4; font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .restore-hint { margin-top: 10px; font-size: 11px; color: var(--sub); }
+
+.garden-counts {
+  font-size: 10px; color: rgba(255, 240, 214, 0.42);
+  margin-top: 3px; letter-spacing: 0.1em;
+}

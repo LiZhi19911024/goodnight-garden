@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { db, type Entry } from '../db';
 import MemoryCard from './MemoryCard';
 
@@ -24,6 +24,18 @@ const LEAF_SLOTS: [number, number][] = [
 ];
 
 const FLOWER_COLORS = ['#F5B575', '#EA8F7C', '#F7D48E', '#DBA9C6', '#F2A98C'];
+
+const FLOWER_OFFSETS: [number, number][] = [[0, 0], [-7, 2], [7, 2], [-10, 5], [10, 5]];
+const STAR_OFFSETS: [number, number][] = [[0, 0], [-7, 5], [7, 5], [-10, -2], [10, -2], [-4, -7], [4, -7], [-13, 7], [13, 7]];
+const LEAF_OFFSETS: [number, number][] = [[0, 0], [-8, 3], [8, 3]];
+
+function perSlotFor(total: number, slots: number, maxPerSlot: number) {
+  return Math.min(maxPerSlot, Math.max(1, Math.ceil(total / slots)));
+}
+
+function slotSlice<T>(list: T[], slot: number, perSlot: number) {
+  return list.slice(slot * perSlot, (slot + 1) * perSlot);
+}
 
 function Spark({ x, y, s, fill, delay = 0, dur = 3.4 }: { x: number; y: number; s: number; fill: string; delay?: number; dur?: number }) {
   const d = `M${x} ${y - s} L${x + s * 0.26} ${y - s * 0.26} L${x + s} ${y} L${x + s * 0.26} ${y + s * 0.26} L${x} ${y + s} L${x - s * 0.26} ${y + s * 0.26} L${x - s} ${y} L${x - s * 0.26} ${y - s * 0.26} Z`;
@@ -74,6 +86,16 @@ function Tree({ x, base, s = 1, gold = false }: { x: number; base: number; s?: n
   );
 }
 
+function Butterfly({ x, y, delay = 0 }: { x: number; y: number; delay?: number }) {
+  return (
+    <g style={{ animation: `floaty 6s ease-in-out ${delay}s infinite` }}>
+      <path d={`M${x} ${y} c -7 -7 -13 -2 -8 5 c -4 7 5 9 8 2`} fill="#E8B0C0" opacity="0.85" />
+      <path d={`M${x} ${y} c 7 -7 13 -2 8 5 c 4 7 -5 9 -8 2`} fill="#D9A0BE" opacity="0.85" />
+      <circle cx={x} cy={y} r="1.4" fill="#5A3A46" />
+    </g>
+  );
+}
+
 function House() {
   return (
     <g>
@@ -106,9 +128,28 @@ function Owl() {
 export default function GardenScreen() {
   const [picked, setPicked] = useState<Entry | 'owl' | null>(null);
 
-  const stories = useLiveQuery(() => db.entries.where('type').equals('story').reverse().limit(19).toArray(), [], [] as Entry[]);
-  const poems = useLiveQuery(() => db.entries.where('type').equals('poem').reverse().limit(8).toArray(), [], [] as Entry[]);
-  const writes = useLiveQuery(() => db.entries.where('type').equals('writing').reverse().limit(6).toArray(), [], [] as Entry[]);
+  // 升序取全部：最早的在左，新记录往后长，不覆盖、不截断
+  const stories = useLiveQuery(
+    () => db.entries.where('type').equals('story').sortBy('createdAt'),
+    [],
+    [] as Entry[]
+  );
+  const poems = useLiveQuery(
+    () => db.entries.where('type').equals('poem').sortBy('createdAt'),
+    [],
+    [] as Entry[]
+  );
+  const writingCount = useLiveQuery(
+    () => db.entries.where('type').equals('writing').count(),
+    [],
+    0
+  );
+  // 写字带照片，只取最近一批用于点击，避免一次把全部照片读进内存
+  const recentWrites = useLiveQuery(
+    () => db.entries.where('type').equals('writing').reverse().limit(18).toArray(),
+    [],
+    [] as Entry[]
+  );
   const total = useLiveQuery(() => db.entries.count(), [], 0);
   const nights = useLiveQuery(
     async () => (await db.entries.orderBy('date').uniqueKeys()) as string[],
@@ -116,9 +157,21 @@ export default function GardenScreen() {
     [] as string[]
   );
 
-  const storyFlowers = stories.slice(0, FLOWER_SLOTS.length);
-  const poemStars = poems.slice(0, STAR_SLOTS.length);
-  const writeLeaves = writes.slice(0, LEAF_SLOTS.length);
+  const writes = useMemo(
+    () => [...recentWrites].sort((a, b) => a.createdAt - b.createdAt),
+    [recentWrites]
+  );
+
+  const storyCount = stories.length;
+  const poemCount = poems.length;
+  const flowerPer = perSlotFor(storyCount, FLOWER_SLOTS.length, FLOWER_OFFSETS.length);
+  const starPer = perSlotFor(poemCount, STAR_SLOTS.length, STAR_OFFSETS.length);
+  const leafPer = perSlotFor(writingCount, LEAF_SLOTS.length, LEAF_OFFSETS.length);
+
+  const meadowGlow = Math.min(0.32, 0.1 + Math.floor(storyCount / 25) * 0.045);
+  const hasButterflies = storyCount >= 40;
+  const hasGroveTree = storyCount >= 80;
+  const hasFarTree = storyCount >= 160;
 
   return (
     <div className="garden">
@@ -175,12 +228,33 @@ export default function GardenScreen() {
           />
         ))}
 
-        {poemStars.map((entry, i) => {
-          const [x, y] = STAR_SLOTS[i];
+        {STAR_SLOTS.map(([x, y], i) => {
+          const recs = slotSlice(poems, i, starPer);
+          if (!recs.length) return null;
           return (
-            <g key={entry.id} data-kind="star" onClick={() => setPicked(entry)} className="garden-hit">
-              <circle cx={x} cy={y} r="26" fill="url(#warmGlow)" style={{ animation: `glowPulse ${4 + (i % 3)}s ease-in-out ${i * 0.4}s infinite` }} />
-              <Spark x={x} y={y} s={11 + (i % 3)} fill="#FFDF9B" delay={i * 0.3} dur={3.6 + (i % 3) * 0.4} />
+            <g key={`star${i}`}>
+              <circle
+                cx={x}
+                cy={y}
+                r={22 + recs.length * 4}
+                fill="url(#warmGlow)"
+                style={{ animation: `glowPulse ${4 + (i % 3)}s ease-in-out ${i * 0.4}s infinite` }}
+              />
+              {recs.map((entry, k) => {
+                const [dx, dy] = STAR_OFFSETS[k % STAR_OFFSETS.length];
+                return (
+                  <g key={entry.id} data-kind="star" onClick={() => setPicked(entry)} className="garden-hit">
+                    <Spark
+                      x={x + dx}
+                      y={y + dy}
+                      s={recs.length === 1 ? 12 : 8}
+                      fill="#FFDF9B"
+                      delay={i * 0.3 + k * 0.15}
+                      dur={3.6 + ((i + k) % 3) * 0.4}
+                    />
+                  </g>
+                );
+              })}
             </g>
           );
         })}
@@ -197,6 +271,8 @@ export default function GardenScreen() {
         <House />
         <Tree x={76} base={528} s={1.5} gold={total >= 100} />
         <Tree x={352} base={556} s={0.95} />
+        {hasGroveTree && <Tree x={252} base={498} s={0.5} />}
+        {hasFarTree && <Tree x={330} base={508} s={0.38} />}
 
         <path d="M206 694 C 196 650 218 616 242 590 C 262 568 272 540 278 512" stroke="#6C6480" strokeWidth="18" fill="none" opacity="0.18" strokeLinecap="round" />
         <path d="M206 694 C 196 650 218 616 242 590 C 262 568 272 540 278 512" stroke="#B6A6BC" strokeWidth="3.5" fill="none" opacity="0.2" strokeLinecap="round" strokeDasharray="5 13" />
@@ -209,24 +285,44 @@ export default function GardenScreen() {
           </g>
         ))}
 
-        <ellipse cx="230" cy="628" rx="150" ry="46" fill="url(#warmGlow)" opacity="0.1" />
+        {hasButterflies && <Butterfly x={176} y={576} delay={0.6} />}
+        {hasButterflies && <Butterfly x={312} y={602} delay={2.4} />}
 
-        {writeLeaves.map((entry, i) => {
-          const [x, y] = LEAF_SLOTS[i];
+        {/* 花田底光：故事书越多，地面越亮 */}
+        <ellipse cx="230" cy="628" rx="150" ry="46" fill="url(#warmGlow)" opacity={meadowGlow} />
+
+        {LEAF_SLOTS.map(([x, y], i) => {
+          const recs = slotSlice(writes, i, leafPer);
+          if (!recs.length) return null;
           return (
-            <g key={entry.id} data-kind="leaf" onClick={() => setPicked(entry)} className="garden-hit">
-              <Leaf x={x} y={y} s={1 + (i % 2) * 0.25} />
+            <g key={`leaf${i}`}>
+              {recs.map((entry, k) => {
+                const [dx, dy] = LEAF_OFFSETS[k % LEAF_OFFSETS.length];
+                return (
+                  <g key={entry.id} data-kind="leaf" onClick={() => setPicked(entry)} className="garden-hit">
+                    <Leaf x={x + dx} y={y + dy} s={1 + (i % 2) * 0.25} />
+                  </g>
+                );
+              })}
             </g>
           );
         })}
 
-        {storyFlowers.map((entry, i) => {
-          const [x, y] = FLOWER_SLOTS[i];
-          const color = FLOWER_COLORS[i % FLOWER_COLORS.length];
+        {FLOWER_SLOTS.map(([x, y], i) => {
+          const recs = slotSlice(stories, i, flowerPer);
+          if (!recs.length) return null;
           return (
-            <g key={entry.id} data-kind="flower" onClick={() => setPicked(entry)} className="garden-hit">
-              <circle cx={x} cy={y - 14} r="15" fill="url(#warmGlow)" opacity="0.32" />
-              <Bloom x={x} y={y} color={color} s={1.38 - Math.min(i, 10) * 0.02} />
+            <g key={`flower${i}`}>
+              <circle cx={x} cy={y - 14} r={12 + recs.length * 3} fill="url(#warmGlow)" opacity={0.26 + recs.length * 0.04} />
+              {recs.map((entry, k) => {
+                const [dx, dy] = FLOWER_OFFSETS[k % FLOWER_OFFSETS.length];
+                const color = FLOWER_COLORS[(i * 3 + k) % FLOWER_COLORS.length];
+                return (
+                  <g key={entry.id} data-kind="flower" onClick={() => setPicked(entry)} className="garden-hit">
+                    <Bloom x={x + dx} y={y + dy} color={color} s={recs.length === 1 ? 1.36 : 1.02} />
+                  </g>
+                );
+              })}
             </g>
           );
         })}
@@ -244,6 +340,11 @@ export default function GardenScreen() {
         <div className="garden-caption">
           {nights.length > 0 ? `已经亮起了 ${nights.length} 个夜晚 · 点点它们` : '今天读的书，会在这里开出一朵花'}
         </div>
+        {(storyCount > 0 || poemCount > 0 || writingCount > 0) && (
+          <div className="garden-counts">
+            花 {storyCount} · 星 {poemCount} · 叶 {writingCount}
+          </div>
+        )}
       </div>
 
       {picked && picked !== 'owl' && <MemoryCard entry={picked} onClose={() => setPicked(null)} />}
