@@ -432,11 +432,11 @@ function Butterfly({ x, y, delay = 0 }: { x: number; y: number; delay?: number }
 
 /* ------------------------------ 场景装饰 ------------------------------ */
 
-function House() {
+function House({ lit = true }: { lit?: boolean }) {
   return (
     <g transform="translate(1015 548)">
       <ellipse cx="0" cy="2" rx="46" ry="10" fill="#050C08" opacity="0.5" />
-      <circle cx="0" cy="-30" r="60" fill="url(#warmGlow)" opacity="0.4" />
+      <circle cx="0" cy="-30" r="60" fill="url(#warmGlow)" opacity={lit ? 0.4 : 0.06} style={{ transition: 'opacity 0.9s ease' }} />
       <rect x="-32" y="-40" width="64" height="42" rx="2" fill="url(#wallG)" />
       {[-32, -24, -16, -8, 0, 8, 16, 24].map((x) => (
         <path key={x} d={`M${x} -40 V 2`} stroke="rgba(0,0,0,0.18)" strokeWidth="0.8" />
@@ -451,7 +451,7 @@ function House() {
       <path d="M-42 -38 L 0 -74 L 0 -74 L -8 -38 Z" fill="rgba(255,255,255,0.06)" />
       <rect x="16" y="-18" width="9" height="20" rx="1.5" fill="#1A1220" />
       <circle cx="22" cy="-8" r="0.8" fill="#C9A87A" />
-      <rect x="-9" y="-24" width="20" height="18" rx="1.5" fill="url(#windowG)" />
+      <rect x="-9" y="-24" width="20" height="18" rx="1.5" fill="url(#windowG)" opacity={lit ? 1 : 0.2} style={{ transition: 'opacity 0.9s ease' }} />
       <path d="M-9 -15 h20 M1 -24 v18" stroke="#241A28" strokeWidth="1.6" />
       <rect x="-9" y="-24" width="20" height="18" rx="1.5" fill="none" stroke="rgba(255,230,170,0.35)" strokeWidth="1" />
       <path d="M-6 -20 h5 v3 h-5 z" fill="rgba(255,255,255,0.25)" />
@@ -476,15 +476,15 @@ function Bridge({ x, y }: { x: number; y: number }) {
   );
 }
 
-function Lamp({ x, y }: { x: number; y: number }) {
+function Lamp({ x, y, lit = true }: { x: number; y: number; lit?: boolean }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <ellipse cx="0" cy="1" rx="6" ry="1.8" fill="#050C08" opacity="0.5" />
       <path d="M0 0 V-22" stroke="#2E2430" strokeWidth="2.6" />
       <path d="M0 0 V-22" stroke="rgba(255,220,180,0.18)" strokeWidth="1" />
       <path d="M-5.4 -22 h10.8 l-2.2 6 h-6.4 z" fill="#2E2430" />
-      <circle cx="0" cy="-24.4" r="3.2" fill="#FFE9B0" />
-      <circle cx="0" cy="-24.4" r="7" fill="url(#warmGlow)" opacity="0.9" />
+      <circle cx="0" cy="-24.4" r="3.2" fill="#FFE9B0" opacity={lit ? 1 : 0.25} style={{ transition: 'opacity 0.9s ease' }} />
+      <circle cx="0" cy="-24.4" r="7" fill="url(#warmGlow)" opacity={lit ? 0.9 : 0.1} style={{ transition: 'opacity 0.9s ease' }} />
       <circle cx="-0.8" cy="-25.2" r="1" fill="rgba(255,255,255,0.6)" />
     </g>
   );
@@ -510,6 +510,9 @@ function Swing({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
 
 export default function GardenScreen() {
   const [picked, setPicked] = useState<Entry | 'owl' | null>(null);
+  const [lightsOn, setLightsOn] = useState(true);
+  const [pulse, setPulse] = useState<Record<string, number>>({});
+  const bump = (k: string) => setPulse((p) => ({ ...p, [k]: (p[k] ?? 0) + 1 }));
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const stories = useLiveQuery(
@@ -783,14 +786,18 @@ export default function GardenScreen() {
           <rect width={W} height={H} fill="url(#skyG)" />
           <rect width={W} height={H} fill="url(#milkyG)" />
 
-          {/* 月亮 */}
-          <circle cx="330" cy="104" r="110" fill="url(#moonGlow)" />
-          <circle cx="330" cy="104" r="28" fill="url(#moonSphere)" />
-          <circle cx="321" cy="97" r="6.4" fill="rgba(200,175,120,0.35)" />
-          <circle cx="339" cy="113" r="4.4" fill="rgba(200,175,120,0.28)" />
-          <circle cx="341" cy="93" r="2.8" fill="rgba(200,175,120,0.22)" />
-          <circle cx="324" cy="116" r="3.2" fill="rgba(200,175,120,0.2)" />
-          <circle cx="326" cy="96" r="10" fill="rgba(255,255,255,0.28)" />
+          {/* 月亮：点一下关灯 / 开灯 */}
+          <g data-kind="moon" onClick={() => setLightsOn((v) => !v)} className="garden-hit">
+            <circle cx="330" cy="104" r="110" fill="url(#moonGlow)" opacity={lightsOn ? 1 : 0.22} style={{ transition: 'opacity 0.9s ease' }} />
+            <circle cx="330" cy="104" r="28" fill="url(#moonSphere)" opacity={lightsOn ? 1 : 0.45} style={{ transition: 'opacity 0.9s ease' }} />
+            <g opacity={lightsOn ? 1 : 0.4} style={{ transition: 'opacity 0.9s ease' }}>
+              <circle cx="321" cy="97" r="6.4" fill="rgba(200,175,120,0.35)" />
+              <circle cx="339" cy="113" r="4.4" fill="rgba(200,175,120,0.28)" />
+              <circle cx="341" cy="93" r="2.8" fill="rgba(200,175,120,0.22)" />
+              <circle cx="324" cy="116" r="3.2" fill="rgba(200,175,120,0.2)" />
+              <circle cx="326" cy="96" r="10" fill="rgba(255,255,255,0.28)" />
+            </g>
+          </g>
 
           {/* 星星 */}
           {STARS.map(([x, y], i) => (
@@ -826,17 +833,28 @@ export default function GardenScreen() {
                 {recs.map((entry, k) => {
                   const ox = [0, -9, 9, -13, 13][k % 5];
                   const oy = [0, 6, 6, -4, -4][k % 5];
+                  const flashKey = pulse[`s${entry.id}`] ? 'star-flash' : '';
                   return (
-                    <g key={entry.id} data-kind="star" onClick={() => setPicked(entry)} className="garden-hit">
-                      <Spark
-                        x={x + ox}
-                        y={y + oy}
-                        s={recs.length === 1 ? 13 : 8}
-                        fill="#FFE7A8"
-                        delay={i * 0.3 + k * 0.15}
-                        dur={3.6 + ((i + k) % 3) * 0.4}
-                      />
-                      <circle cx={x + ox} cy={y + oy} r="2.2" fill="rgba(255,255,255,0.75)" />
+                    <g
+                      key={entry.id}
+                      data-kind="star"
+                      onClick={() => { bump(`s${entry.id}`); setPicked(entry); }}
+                      className="garden-hit"
+                    >
+                      <g key={pulse[`s${entry.id}`] ?? 0} className={flashKey}>
+                        {pulse[`s${entry.id}`] ? (
+                          <circle cx={x + ox} cy={y + oy} r="30" fill="url(#warmGlow)" />
+                        ) : null}
+                        <Spark
+                          x={x + ox}
+                          y={y + oy}
+                          s={recs.length === 1 ? 13 : 8}
+                          fill="#FFE7A8"
+                          delay={i * 0.3 + k * 0.15}
+                          dur={3.6 + ((i + k) % 3) * 0.4}
+                        />
+                        <circle cx={x + ox} cy={y + oy} r="2.2" fill="rgba(255,255,255,0.75)" />
+                      </g>
                     </g>
                   );
                 })}
@@ -898,16 +916,28 @@ export default function GardenScreen() {
           })}
 
           {/* 房子与灯 */}
-          <House />
-          <Lamp x={936} y={574} />
+          <House lit={lightsOn} />
+          <Lamp x={936} y={574} lit={lightsOn} />
           <Swing x={1096} y={566} s={1.15} />
 
-          {/* 树 */}
-          <Tree x={130} base={548} s={1.7} gold={total >= 100} />
-          <Tree x={430} base={520} s={0.95} />
-          <Tree x={1136} base={576} s={1.45} />
-          {hasGroveTree && <Tree x={760} base={516} s={0.55} />}
-          {hasFarTree && <Tree x={560} base={500} s={0.42} />}
+          {/* 树：点一下摇一摇 */}
+          {([
+            { id: 'tree0', x: 130, base: 548, s: 1.7, gold: total >= 100 },
+            { id: 'tree1', x: 430, base: 520, s: 0.95, gold: false },
+            { id: 'tree2', x: 1136, base: 576, s: 1.45, gold: false },
+            ...(hasGroveTree ? [{ id: 'tree3', x: 760, base: 516, s: 0.55, gold: false }] : []),
+            ...(hasFarTree ? [{ id: 'tree4', x: 560, base: 500, s: 0.42, gold: false }] : []),
+          ] as const).map((t) => (
+            <g key={t.id} data-kind="tree" className="garden-hit" onClick={() => bump(t.id)}>
+              <g
+                key={pulse[t.id] ?? 0}
+                className={pulse[t.id] ? 'tree-sway' : ''}
+                style={{ transformOrigin: `${t.x}px ${t.base}px` }}
+              >
+                <Tree x={t.x} base={t.base} s={t.s} gold={t.gold} />
+              </g>
+            </g>
+          ))}
 
           {/* 花田底光 */}
           <ellipse cx="600" cy="630" rx="540" ry="60" fill="url(#warmGlow)" opacity={meadowGlow} />
@@ -920,14 +950,22 @@ export default function GardenScreen() {
           <Stone x={948} y={652} s={0.9} />
           <Stone x={352} y={620} s={0.7} />
 
-          {/* 小动物 */}
-          {hasAnimals && <Fawn x={300} y={646} s={1.25} />}
-          <Rabbit x={470} y={656} s={1.15} />
-          <Cat x={1086} y={646} s={1.08} />
-          <Frog x={786} y={652} s={1} />
-          <Snail x={632} y={684} s={1.05} />
-          <Bird x={470} y={470} s={1} delay={0.4} />
-          <Bird x={760} y={440} s={0.8} delay={2.2} />
+          {/* 小动物：点一下会跳 */}
+          {[
+            ...(hasAnimals ? [{ id: 'fawn', node: <Fawn x={300} y={646} s={1.25} /> }] : []),
+            { id: 'rabbit', node: <Rabbit x={470} y={656} s={1.15} /> },
+            { id: 'cat', node: <Cat x={1086} y={646} s={1.08} /> },
+            { id: 'frog', node: <Frog x={786} y={652} s={1} /> },
+            { id: 'snail', node: <Snail x={632} y={684} s={1.05} /> },
+            { id: 'bird0', node: <Bird x={470} y={470} s={1} delay={0.4} /> },
+            { id: 'bird1', node: <Bird x={760} y={440} s={0.8} delay={2.2} /> },
+          ].map((a) => (
+            <g key={a.id} data-kind="animal" className="garden-hit" onClick={() => bump(a.id)}>
+              <g key={pulse[a.id] ?? 0} className={pulse[a.id] ? 'animal-hop' : ''}>
+                {a.node}
+              </g>
+            </g>
+          ))}
           {BUTTERFLY_POS.slice(0, butterflyCount).map(([bx, by], i) => (
             <Butterfly key={i} x={bx} y={by} delay={i * 1.3} />
           ))}
@@ -953,11 +991,21 @@ export default function GardenScreen() {
             if (!recs.length) return null;
             return (
               <g key={`leaf${i}`}>
-                {recs.map((entry, k) => (
-                  <g key={entry.id} data-kind="leaf" onClick={() => setPicked(entry)} className="garden-hit">
-                    <Leaf x={x + (k - 1) * 9} y={y + (k % 2) * 4} s={1 + (i % 2) * 0.25} />
-                  </g>
-                ))}
+                {recs.map((entry, k) => {
+                  const shakeKey = pulse[`l${entry.id}`];
+                  return (
+                    <g
+                      key={entry.id}
+                      data-kind="leaf"
+                      onClick={() => { bump(`l${entry.id}`); setPicked(entry); }}
+                      className="garden-hit"
+                    >
+                      <g key={shakeKey ?? 0} className={shakeKey ? 'plant-sway' : ''}>
+                        <Leaf x={x + (k - 1) * 9} y={y + (k % 2) * 4} s={1 + (i % 2) * 0.25} />
+                      </g>
+                    </g>
+                  );
+                })}
               </g>
             );
           })}
@@ -986,15 +1034,32 @@ export default function GardenScreen() {
                   const rare = !!entry.id && entry.id % 17 === 0;
                   const cx = x + ox;
                   const cy = y + oy + sway;
+                  const shakeKey = pulse[`f${entry.id}`];
                   return (
                     <g
                       key={entry.id}
                       data-kind="flower"
-                      onClick={() => setPicked(entry)}
+                      onClick={() => { bump(`f${entry.id}`); setPicked(entry); }}
                       className={`garden-hit ${isNew ? 'flower-new' : ''}`}
                     >
-                      {isNew && <circle cx={cx} cy={cy - 34} r="28" fill="url(#warmGlow)" className="new-halo" />}
-                      <Flower kind={kind} x={cx} y={cy} color={color} s={recs.length === 1 ? 1.78 : 1.22} />
+                      {isNew && (
+                        <>
+                          <circle cx={cx} cy={cy - 34} r="28" fill="url(#warmGlow)" className="new-halo" />
+                          {Array.from({ length: 10 }, (_, pi) => (
+                            <g key={`p${pi}`} transform={`translate(${cx} ${cy - 34}) rotate(${pi * 36})`}>
+                              <path
+                                d="M0 0 L2.2 -5 L0 -11 L-2.2 -5 Z"
+                                fill={pi % 2 ? '#FFE7A8' : '#FFF1C8'}
+                                className="burst-particle"
+                                style={{ animationDelay: `${0.4 + pi * 0.07}s` }}
+                              />
+                            </g>
+                          ))}
+                        </>
+                      )}
+                      <g key={shakeKey ?? 0} className={shakeKey ? 'plant-sway' : ''}>
+                        <Flower kind={kind} x={cx} y={cy} color={color} s={recs.length === 1 ? 1.78 : 1.22} />
+                      </g>
                       {isNew && <Spark x={cx + 16} y={cy - 50} s={4.4} fill="#FFE7A8" dur={2.4} />}
                       {rare && !isNew && <Spark x={cx - 13} y={cy - 42} s={3.2} fill="#FFD98A" dur={3.8} />}
                     </g>
@@ -1040,6 +1105,16 @@ export default function GardenScreen() {
               />
             </g>
           ))}
+
+          {/* 关灯遮罩 */}
+          <rect
+            width={W}
+            height={H}
+            fill="#02040E"
+            opacity={lightsOn ? 0 : 0.42}
+            pointerEvents="none"
+            style={{ transition: 'opacity 0.9s ease' }}
+          />
 
           {/* 暗角与雾 */}
           <rect width={W} height={H} fill="url(#vignetteG)" pointerEvents="none" />
